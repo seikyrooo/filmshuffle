@@ -5,3 +5,7 @@ services:
       - "8091:80"
     environment:
       TMDB_API_KEY: ${TMDB_API_KEY:?isi dulu di file .env}
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FIREBASE_APP_ID: ${FIREBASE_APP_ID:-}
+      FIREBASE_EMULATOR: ${FIREBASE_EMULATOR:-}

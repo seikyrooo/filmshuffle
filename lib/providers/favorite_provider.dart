@@ -1,13 +1,21 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/tmdb_service.dart';
 import '../models/movie.dart';
+import '../services/auth_service.dart';
 import '../services/favorite_service.dart';
+import 'auth_provider.dart';
 import 'movie_providers.dart';
 
 /// Set in main(), because opening the browser's storage takes a moment.
 final browserFavoritesProvider = Provider<FavoriteStore>(
   (ref) => throw UnimplementedError(),
+);
+
+final accountFavoritesProvider = Provider<FavoriteStore Function(Account)>(
+  (ref) =>
+      (account) => FirestoreFavorites(FirebaseFirestore.instance, account.id),
 );
 
 /// One list for the whole app, so every heart on the page agrees.
@@ -20,9 +28,22 @@ class FavoritesNotifier extends StreamNotifier<List<MovieKey>> {
   late FavoriteStore _store;
 
   @override
-  Stream<List<MovieKey>> build() {
-    _store = ref.watch(browserFavoritesProvider);
-    return _store.watch();
+  Stream<List<MovieKey>> build() async* {
+    final browser = ref.watch(browserFavoritesProvider);
+    final openAccount = ref.watch(accountFavoritesProvider);
+    final account = await ref.watch(accountProvider.future);
+
+    _store = browser;
+    if (account != null) {
+      _store = openAccount(account);
+      // What was saved before signing in moves along, oldest first to keep the order.
+      final saved = await browser.watch().first;
+      for (final key in saved.reversed) {
+        await _store.add(key);
+        await browser.remove(key);
+      }
+    }
+    yield* _store.watch();
   }
 
   Future<void> toggle(MovieKey key) => state.value?.contains(key) ?? false

@@ -1,6 +1,10 @@
 #!/bin/sh
 # Sourced by the nginx image, before 20-envsubst-on-templates.sh. Unset variables would stay in the text.
 export TMDB_API_KEY="${TMDB_API_KEY:-}"
+export FIREBASE_API_KEY="${FIREBASE_API_KEY:-}"
+export FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID:-}"
+export FIREBASE_APP_ID="${FIREBASE_APP_ID:-}"
+export FIREBASE_EMULATOR="${FIREBASE_EMULATOR:-}"
 
 if [ -z "$TMDB_API_KEY" ]; then
     echo "TMDB_API_KEY is empty, TMDB will refuse every request." >&2

@@ -22,6 +22,12 @@ server {
         try_files $uri =404;
     }
 
+    location = /config.json {
+        default_type application/json;
+        expires -1;
+        return 200 '{"firebaseApiKey":"${FIREBASE_API_KEY}","firebaseProjectId":"${FIREBASE_PROJECT_ID}","firebaseAppId":"${FIREBASE_APP_ID}","firebaseEmulator":"${FIREBASE_EMULATOR}"}';
+    }
+
     # The requests the app makes, and no others. The key is added here, so browsers never see it.
     location ~ ^/tmdb/(discover/(?:movie|tv)|search/multi|trending/movie/week|(?:movie|tv)/\d+)$ {
         limit_except GET { deny all; }

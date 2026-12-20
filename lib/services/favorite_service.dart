@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/movie.dart';
@@ -13,7 +14,7 @@ abstract interface class FavoriteStore {
   Future<void> remove(MovieKey key);
 }
 
-/// Favourites in the storage of this browser.
+/// Favourites of a guest, in the storage of this browser.
 class BrowserFavorites implements FavoriteStore {
   BrowserFavorites(this._preferences);
 
@@ -60,4 +61,51 @@ class BrowserFavorites implements FavoriteStore {
     if (id == null) return null;
     return (type: type == 'tv' ? MediaType.tv : MediaType.movie, id: id);
   }
+}
+
+/// Favourites of an account, in Firestore. firestore.rules keeps them private.
+class FirestoreFavorites implements FavoriteStore {
+  FirestoreFavorites(this._firestore, this._userId);
+
+  final FirebaseFirestore _firestore;
+  final String _userId;
+
+  CollectionReference<Map<String, dynamic>> get _favorites =>
+      _firestore.collection('favorites');
+
+  DocumentReference<Map<String, dynamic>> _document(MovieKey key) =>
+      _favorites.doc(switch (key.type) {
+        MediaType.movie => '${_userId}_${key.id}',
+        MediaType.tv => '${_userId}_tv_${key.id}',
+      });
+
+  @override
+  Stream<List<MovieKey>> watch() => _favorites
+      .where('userId', isEqualTo: _userId)
+      .snapshots()
+      .map((snapshot) {
+        final items = [for (final document in snapshot.docs) document.data()];
+        // The server fills in the time, until then it is null: added just now.
+        DateTime added(Map<String, dynamic> item) =>
+            (item['addedAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+        items.sort((a, b) => added(b).compareTo(added(a)));
+        return [
+          for (final item in items)
+            (
+              type: item['type'] == 'tv' ? MediaType.tv : MediaType.movie,
+              id: item['movieId'] as int,
+            ),
+        ];
+      });
+
+  @override
+  Future<void> add(MovieKey key) => _document(key).set({
+    'userId': _userId,
+    'movieId': key.id,
+    'type': key.type.name,
+    'addedAt': FieldValue.serverTimestamp(),
+  });
+
+  @override
+  Future<void> remove(MovieKey key) => _document(key).delete();
 }

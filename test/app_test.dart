@@ -1,6 +1,7 @@
 import 'package:filmshuffle/app.dart';
 import 'package:filmshuffle/focus.dart';
 import 'package:filmshuffle/models/movie.dart';
+import 'package:filmshuffle/providers/auth_provider.dart';
 import 'package:filmshuffle/providers/favorite_provider.dart';
 import 'package:filmshuffle/providers/movie_providers.dart';
 import 'package:filmshuffle/widgets/film_strip.dart';
@@ -96,6 +97,7 @@ extension on WidgetTester {
     FakeTmdb tmdb, {
     Size size = desktop,
     String path = '/',
+    FakeAuth? auth,
     MemoryFavorites? favorites,
     double textScale = 1,
   }) async {
@@ -116,6 +118,8 @@ extension on WidgetTester {
           browserFavoritesProvider.overrideWithValue(
             favorites ?? MemoryFavorites(),
           ),
+          accountFavoritesProvider.overrideWithValue((_) => MemoryFavorites()),
+          authServiceProvider.overrideWithValue(auth),
         ],
         child: const FilmShuffleApp(),
       ),
@@ -384,6 +388,74 @@ void main() {
     expect(tmdb.queriesTo('movie/2'), hasLength(2));
   });
 
+  group('signing in', () {
+    testWidgets('is not offered without a Firebase project', (tester) async {
+      await tester.open(sampleTmdb());
+      expect(button('Masuk'), findsNothing);
+    });
+
+    testWidgets('checks the form, reports problems, then shows the account', (
+      tester,
+    ) async {
+      await tester.open(sampleTmdb(), auth: FakeAuth());
+      await tester.click(button('Masuk'));
+      final submit = button('Masuk').last;
+      await tester.click(submit);
+      expect(find.text('Isi alamat emailmu.'), findsOneWidget);
+      expect(find.text('Isi passwordmu.'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'),
+        'budi@example.com',
+      );
+      final password = find.widgetWithText(TextFormField, 'Password');
+      await tester.enterText(password, 'salah');
+      await tester.click(submit);
+      expect(find.text('Email atau password salah.'), findsOneWidget);
+
+      await tester.enterText(password, 'rahasia123');
+      await tester.click(submit);
+      expect(find.byType(Dialog), findsNothing);
+      await tester.click(find.byTooltip('Akun budi@example.com'));
+      await tester.click(find.text('Keluar'));
+      expect(button('Masuk'), findsOneWidget);
+    });
+
+    testWidgets('registering sends people to their inbox', (tester) async {
+      final auth = FakeAuth();
+      await tester.open(sampleTmdb(), auth: auth);
+      await tester.click(button('Masuk'));
+      await tester.click(button('Buat akun'));
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'),
+        'budi@example.com',
+      );
+      final password = find.widgetWithText(TextFormField, 'Password');
+      await tester.enterText(password, 'pendek');
+      await tester.click(button('Daftar'));
+      expect(find.text('Password minimal 8 karakter.'), findsOneWidget);
+      expect(auth.registered, isEmpty);
+
+      await tester.enterText(password, 'rahasia123');
+      await tester.click(button('Daftar'));
+      expect(auth.registered, ['budi@example.com']);
+      expect(find.text('Cek emailmu'), findsOneWidget);
+    });
+
+    testWidgets('a forgotten password needs only the address', (tester) async {
+      final auth = FakeAuth();
+      await tester.open(sampleTmdb(), auth: auth);
+      await tester.click(button('Masuk'));
+      await tester.click(button('Lupa password?'));
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'),
+        'budi@example.com',
+      );
+      await tester.click(button('Kirim tautan'));
+      expect(auth.resets, ['budi@example.com']);
+    });
+  });
+
   // Flutter reports anything that does not fit, which fails the test.
   group('fits', () {
     for (final size in [phone, tablet, const Size(1080, 700), desktop]) {
@@ -393,6 +465,7 @@ void main() {
             sampleTmdb(),
             size: size,
             path: path,
+            auth: FakeAuth(),
             textScale: scale,
           );
           await open('/');
@@ -402,6 +475,9 @@ void main() {
             await tester.click(button('Acak film').last);
             expect(menu('Negara'), findsNothing);
           }
+          await tester.click(button('Masuk'));
+          expect(find.byType(Dialog), findsOneWidget);
+
           for (final path in ['/film/20', '/populer', '/cari?q=nolan']) {
             await tester.pumpWidget(const SizedBox());
             await open(path);

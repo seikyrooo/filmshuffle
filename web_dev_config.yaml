@@ -3,3 +3,5 @@ server:
   proxy:
     - prefix: /tmdb/
       target: http://localhost:8091/
+    - prefix: /config.json
+      target: http://localhost:8091/

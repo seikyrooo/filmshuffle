@@ -6,4 +6,6 @@ build
 Dockerfile
 README.md
 compose.yaml
+firebase.json
+firestore.rules
 web_dev_config.yaml

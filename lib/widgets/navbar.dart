@@ -1,19 +1,23 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../focus.dart';
+import '../providers/auth_provider.dart';
 import '../theme.dart';
+import 'login_modal.dart';
 import 'page_frame.dart';
+import 'profile_dropdown.dart';
 
-/// The bar on top of every page: name and search.
-class NavBar extends StatelessWidget {
+/// The bar on top of every page: name, search and account.
+class NavBar extends ConsumerWidget {
   const NavBar({super.key, this.query});
 
   /// Filled in on the search page.
   final String? query;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final phone = MediaQuery.widthOf(context) < phoneLayout;
     final home = Semantics(
       link: true,
@@ -47,7 +51,7 @@ class NavBar extends StatelessWidget {
                 spacing: 12,
                 children: [
                   Expanded(
-                    // Shrinks rather than push the search off a small phone.
+                    // Shrinks rather than push the account off a small phone.
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -63,9 +67,24 @@ class NavBar extends StatelessWidget {
                     )
                   else
                     SizedBox(width: 340, child: _SearchField(query ?? '')),
+                  ?_account(context, ref),
                 ],
               ),
       ),
+    );
+  }
+
+  Widget? _account(BuildContext context, WidgetRef ref) {
+    if (ref.watch(authServiceProvider) == null) return null;
+    final account = ref.watch(accountProvider);
+    if (account.isLoading) return null;
+    if (account.value case final account?) return ProfileDropdown(account);
+    return TextButton(
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (_) => const LoginModal(),
+      ),
+      child: const Text('Masuk'),
     );
   }
 }

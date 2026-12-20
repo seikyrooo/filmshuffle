@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One document per favourite. Only the account it belongs to can read, add or remove it.
+    match /favorites/{favorite} {
+      allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create, update: if signedIn()
+        && favorite.matches(request.auth.uid + '_(tv_)?[0-9]+')
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.movieId is int
+        && request.resource.data.type in ['movie', 'tv']
+        && request.resource.data.keys().hasOnly(['userId', 'movieId', 'type', 'addedAt']);
+    }
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified;
+    }
+  }
+}
