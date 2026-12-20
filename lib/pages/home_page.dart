@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app.dart';
 import '../models/movie.dart';
 import '../providers/movie_providers.dart';
 import '../theme.dart';
 import '../widgets/film_strip.dart';
 import '../widgets/filter_section.dart';
+import '../widgets/movie_row.dart';
 import '../widgets/navbar.dart';
 import '../widgets/page_footer.dart';
 import '../widgets/page_frame.dart';
@@ -13,14 +15,14 @@ import '../widgets/problem.dart';
 import '../widgets/shuffle_button.dart';
 import '../widgets/single_recommendation.dart';
 
-class HomePage extends StatefulWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> {
   final _scroll = ScrollController();
 
   @override
@@ -42,6 +44,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final width = MediaQuery.widthOf(context);
     final phone = width < phoneLayout;
+    final filter = ref.watch(filterProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -58,6 +61,21 @@ class _HomePageState extends State<HomePage> {
                     : phone
                     ? const _PhoneTop()
                     : const _MediumTop(),
+              ),
+              if (!filter.isDefault)
+                MovieRow(
+                  title: 'Sesuai pilihanmu',
+                  movies: ref.watch(matchesProvider),
+                  emptyText: 'Tidak ada yang cocok dengan pilihan ini.',
+                  path: Paths.matches,
+                  onRetry: () => ref.invalidate(matchesProvider),
+                ),
+              MovieRow(
+                title: 'Populer minggu ini',
+                movies: ref.watch(popularProvider),
+                emptyText: 'Belum ada data.',
+                path: Paths.popular,
+                onRetry: () => ref.invalidate(popularProvider),
               ),
               const PageFooter(),
             ],

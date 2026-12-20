@@ -21,6 +21,17 @@ class FilterNotifier extends Notifier<FilmFilter> {
   void change(FilmFilter filter) => state = filter;
 }
 
+final popularProvider = FutureProvider<List<Movie>>(
+  (ref) async => (await ref.watch(tmdbProvider).popular()).movies,
+);
+
+/// The best known titles that match the filter.
+final matchesProvider = FutureProvider.autoDispose<List<Movie>>(
+  (ref) async =>
+      (await ref.watch(tmdbProvider).discover(ref.watch(filterProvider)))
+          .movies,
+);
+
 final detailsProvider = FutureProvider.family<MovieDetails, MovieKey>(
   (ref, key) => ref.watch(tmdbProvider).details(key),
 );

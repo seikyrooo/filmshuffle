@@ -2,11 +2,23 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models/movie.dart';
 import 'pages/home_page.dart';
+import 'pages/movie_list_page.dart';
+import 'pages/search_page.dart';
+import 'providers/movie_providers.dart';
 import 'theme.dart';
 import 'widgets/movie_detail_modal.dart';
 
 /// Addresses of the pages. They end up in the address bar, so a film can be shared as a link.
 abstract final class Paths {
+  static const popular = '/populer';
+  static const matches = '/pilihan';
+
+  static String search(String query) =>
+      '${Uri(path: '/cari', queryParameters: {'q': query})}';
+
+  static String person(Person person) =>
+      '${Uri(path: '/orang/${person.id}', queryParameters: {'nama': person.name})}';
+
   static String movie(MovieKey key) => switch (key.type) {
     MediaType.movie => '/film/${key.id}',
     MediaType.tv => '/serial/${key.id}',
@@ -34,6 +46,33 @@ class FilmShuffleApp extends StatelessWidget {
     final id = int.tryParse(uri.pathSegments.elementAtOrNull(1) ?? '');
     return switch (uri.pathSegments) {
       [] => _page(settings, const HomePage()),
+      ['populer'] => _page(
+        settings,
+        MovieListPage(
+          title: 'Populer minggu ini',
+          load: (ref, page) => ref.read(tmdbProvider).popular(page: page),
+        ),
+      ),
+      ['pilihan'] => _page(
+        settings,
+        MovieListPage(
+          title: 'Sesuai pilihanmu',
+          load: (ref, page) => ref
+              .read(tmdbProvider)
+              .discover(ref.read(filterProvider), page: page),
+        ),
+      ),
+      ['cari'] => _page(
+        settings,
+        SearchPage(query: uri.queryParameters['q'] ?? ''),
+      ),
+      ['orang', _] when id != null => _page(
+        settings,
+        MovieListPage(
+          title: uri.queryParameters['nama'] ?? 'Film',
+          load: (ref, page) => ref.read(tmdbProvider).byPerson(id, page: page),
+        ),
+      ),
       ['film', _] when id != null => _movie(settings, MediaType.movie, id),
       ['serial', _] when id != null => _movie(settings, MediaType.tv, id),
       _ => null,

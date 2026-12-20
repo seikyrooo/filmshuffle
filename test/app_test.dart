@@ -2,6 +2,7 @@ import 'package:filmshuffle/app.dart';
 import 'package:filmshuffle/focus.dart';
 import 'package:filmshuffle/providers/movie_providers.dart';
 import 'package:filmshuffle/widgets/film_strip.dart';
+import 'package:filmshuffle/widgets/movie_card.dart';
 import 'package:filmshuffle/widgets/single_recommendation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,12 @@ const desktop = Size(1440, 900);
 
 /// Enough of TMDB for every page.
 FakeTmdb sampleTmdb() => FakeTmdb({
+  'trending/movie/week': (_) => listOf([
+    film(1, 'Sore', more: {'release_date': ''}),
+    film(2, 'Jumbo'),
+    film(3, 'A title that is so long that it needs more than one or two lines'),
+    for (var i = 4; i < 14; i++) film(i, 'Popular $i'),
+  ]),
   'discover/movie': (query) => query['with_genres'] == '27'
       ? listOf([film(50, 'Pengabdi Setan')])
       : query['primary_release_year'] != null
@@ -24,7 +31,20 @@ FakeTmdb sampleTmdb() => FakeTmdb({
   'discover/tv': (_) => listOf([
     {'id': 70, 'name': 'Dark', 'first_air_date': '2017-12-01'},
   ]),
+  'search/multi': (_) => listOf([
+    film(30, 'Interstellar', more: {'media_type': 'movie'}),
+    {
+      'media_type': 'person',
+      'id': 525,
+      'name': 'Christopher Nolan',
+      'known_for': [
+        film(31, 'Inception', more: {'media_type': 'movie'}),
+      ],
+    },
+  ]),
   for (final (id, title) in [
+    (1, 'Sore'),
+    (2, 'Jumbo'),
     (20, 'Parasite'),
     (21, 'Okja'),
     (50, 'Pengabdi Setan'),
@@ -101,6 +121,11 @@ extension on WidgetTester {
     await pumpAndSettle();
   }
 }
+
+/// The title is in a card twice as long as its poster is missing.
+Finder card(String title) => find.byWidgetPredicate(
+  (widget) => widget is MovieCard && widget.movie.title == title,
+);
 
 /// A field of the filter, by the label above it.
 Finder menu(String label) =>
@@ -183,14 +208,21 @@ void main() {
     expect(line(), 2);
   });
 
-  testWidgets('the shuffle keeps to the filter', (tester) async {
-    await tester.open(sampleTmdb());
+  testWidgets('a filter counts for the shuffle and for the list below', (
+    tester,
+  ) async {
+    final tmdb = sampleTmdb();
+    await tester.open(tmdb);
+    expect(find.text('Sesuai pilihanmu'), findsNothing);
+
     await tester.click(menu('Genre'));
     await tester.click(find.text('Horor').last);
+    expect(find.text('Sesuai pilihanmu'), findsOneWidget);
     await tester.click(button('Acak film'));
     expect(picked(tester), 'Pengabdi Setan');
 
     await tester.click(find.byTooltip('Hapus semua filter'));
+    expect(find.text('Sesuai pilihanmu'), findsNothing);
     expect(
       find.descendant(of: menu('Genre'), matching: find.text('Semua')),
       findsOneWidget,
@@ -231,6 +263,20 @@ void main() {
     expect(find.text('YouTube abc'), findsNothing);
   });
 
+  testWidgets('finds titles, and the films of a person', (tester) async {
+    final tmdb = sampleTmdb();
+    await tester.open(tmdb);
+    await tester.enterText(find.byType(TextField), ' nolan ');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(tmdb.queriesTo('search/multi').single['query'], 'nolan');
+    expect(card('Interstellar'), findsOneWidget);
+    expect(card('Inception'), findsOneWidget);
+
+    await tester.click(find.text('Christopher Nolan'));
+    expect(tmdb.queriesTo('discover/movie').last['with_people'], '525');
+  });
+
   testWidgets('a lost connection can be tried again', (tester) async {
     var online = false;
     final good = sampleTmdb();
@@ -239,11 +285,13 @@ void main() {
         key: (query) => online ? value(query) : 500,
     });
     await tester.open(tmdb);
-    expect(find.text('Data film gagal diambil.'), findsOneWidget);
+    expect(find.text('Data film gagal diambil.'), findsNWidgets(2));
 
     online = true;
-    await tester.click(button('Coba lagi'));
+    await tester.click(button('Coba lagi').first);
     expect(find.byType(SingleRecommendation), findsOneWidget);
+    await tester.click(button('Coba lagi').first);
+    expect(card('Jumbo'), findsOneWidget);
   });
 
   // Flutter reports anything that does not fit, which fails the test.
@@ -264,7 +312,7 @@ void main() {
             await tester.click(button('Acak film').last);
             expect(menu('Negara'), findsNothing);
           }
-          for (final path in ['/film/20']) {
+          for (final path in ['/film/20', '/populer', '/cari?q=nolan']) {
             await tester.pumpWidget(const SizedBox());
             await open(path);
             expect(find.byType(Text), findsWidgets);
