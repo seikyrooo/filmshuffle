@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app.dart';
 import '../models/movie.dart';
 import '../providers/movie_providers.dart';
 import '../theme.dart';
@@ -37,10 +38,18 @@ class SingleRecommendation extends ConsumerWidget {
         const SizedBox(height: 12),
         MovieFacts(movie, details: details),
         if (details != null) StreamingLine(details.streaming),
-        if (details?.trailer case final trailer?) ...[
-          const SizedBox(height: 20),
-          TrailerButton(trailer),
-        ],
+        const SizedBox(height: 20),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            if (details?.trailer case final trailer?) TrailerButton(trailer),
+            OutlinedButton(
+              onPressed: () => openMovie(context, movie),
+              child: const Text('Detail'),
+            ),
+          ],
+        ),
         const SizedBox(height: 20),
         if (loaded.isLoading)
           const SizedBox(height: 96)

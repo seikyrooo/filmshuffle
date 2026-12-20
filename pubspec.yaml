@@ -11,6 +11,8 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  flutter_web_plugins:
+    sdk: flutter
   http: ^1.7.0
   material_ui: ^1.14.0
   web: ^1.1.1

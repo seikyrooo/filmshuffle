@@ -1,6 +1,9 @@
 import 'package:filmshuffle/app.dart';
+import 'package:filmshuffle/focus.dart';
 import 'package:filmshuffle/providers/movie_providers.dart';
+import 'package:filmshuffle/widgets/film_strip.dart';
 import 'package:filmshuffle/widgets/single_recommendation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,12 +72,15 @@ extension on WidgetTester {
   Future<void> open(
     FakeTmdb tmdb, {
     Size size = desktop,
+    String path = '/',
     double textScale = 1,
   }) async {
     view
       ..physicalSize = size
       ..devicePixelRatio = 1;
-    platformDispatcher.textScaleFactorTestValue = textScale;
+    platformDispatcher
+      ..defaultRouteNameTestValue = path
+      ..textScaleFactorTestValue = textScale;
     addTearDown(view.reset);
     addTearDown(platformDispatcher.clearAllTestValues);
 
@@ -150,6 +156,33 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('marks the focus of the keyboard, not of a click', (
+    tester,
+  ) async {
+    markFocusForKeyboardOnly();
+    await tester.open(sampleTmdb());
+    double line() {
+      final material = tester.widget<Material>(
+        find.descendant(of: button('Detail'), matching: find.byType(Material)),
+      );
+      return (material.shape! as OutlinedBorder).side.width;
+    }
+
+    // What the browser does after a click.
+    final detail = Focus.of(tester.element(find.text('Detail')));
+    detail.requestFocus();
+    await tester.pumpAndSettle();
+    expect(line(), 1);
+
+    detail.unfocus();
+    await tester.pump();
+    while (!detail.hasFocus) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    expect(line(), 2);
+  });
+
   testWidgets('the shuffle keeps to the filter', (tester) async {
     await tester.open(sampleTmdb());
     await tester.click(menu('Genre'));
@@ -173,6 +206,21 @@ void main() {
       find.textContaining('Tidak ada yang cocok dengan pilihan ini. Coba'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('opens details from a link, with the home page behind it', (
+    tester,
+  ) async {
+    await tester.open(sampleTmdb(), path: '/film/20');
+    expect(find.text('Sutradara Bong Joon Ho', findRichText: true), findsOne);
+    await tester.click(find.byTooltip('Tutup'));
+    expect(find.byType(FilmStrip), findsOneWidget);
+    expect(find.textContaining('Sutradara', findRichText: true), findsNothing);
+  });
+
+  testWidgets('a link to an unknown title says so', (tester) async {
+    await tester.open(sampleTmdb(), path: '/film/999');
+    expect(find.text('Judul ini tidak ada di TMDB.'), findsOneWidget);
   });
 
   testWidgets('plays a trailer', (tester) async {
@@ -203,12 +251,23 @@ void main() {
     for (final size in [phone, tablet, const Size(1080, 700), desktop]) {
       for (final scale in [1.0, 1.6]) {
         testWidgets('${size.width} px wide, text at $scale', (tester) async {
-          await tester.open(sampleTmdb(), size: size, textScale: scale);
+          Future<void> open(String path) => tester.open(
+            sampleTmdb(),
+            size: size,
+            path: path,
+            textScale: scale,
+          );
+          await open('/');
           if (size == phone) {
             await tester.click(button('Filter'));
             expect(menu('Negara'), findsOneWidget);
             await tester.click(button('Acak film').last);
             expect(menu('Negara'), findsNothing);
+          }
+          for (final path in ['/film/20']) {
+            await tester.pumpWidget(const SizedBox());
+            await open(path);
+            expect(find.byType(Text), findsWidgets);
           }
         });
       }
