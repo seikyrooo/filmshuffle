@@ -32,6 +32,10 @@ final matchesProvider = FutureProvider.autoDispose<List<Movie>>(
           .movies,
 );
 
+final movieProvider = FutureProvider.family<Movie, MovieKey>(
+  (ref, key) => ref.watch(tmdbProvider).movie(key),
+);
+
 final detailsProvider = FutureProvider.family<MovieDetails, MovieKey>(
   (ref, key) => ref.watch(tmdbProvider).details(key),
 );

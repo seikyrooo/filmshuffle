@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/movie.dart';
 import '../providers/movie_providers.dart';
 import '../theme.dart';
+import 'favorite_button.dart';
 import 'movie_facts.dart';
 import 'page_frame.dart';
 import 'poster.dart';
@@ -165,7 +166,14 @@ class MovieDetailModal extends ConsumerWidget {
           ],
         ),
       StreamingLine(details.streaming),
-      if (details.trailer case final trailer?) TrailerButton(trailer),
+      Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          if (details.trailer case final trailer?) TrailerButton(trailer),
+          FavoriteButton.labelled(details.movie),
+        ],
+      ),
     ];
   }
 }

@@ -5,6 +5,7 @@ import '../app.dart';
 import '../models/movie.dart';
 import '../providers/movie_providers.dart';
 import '../theme.dart';
+import 'favorite_button.dart';
 import 'movie_facts.dart';
 import 'trailer.dart';
 
@@ -44,6 +45,7 @@ class SingleRecommendation extends ConsumerWidget {
           runSpacing: 12,
           children: [
             if (details?.trailer case final trailer?) TrailerButton(trailer),
+            FavoriteButton.labelled(movie),
             OutlinedButton(
               onPressed: () => openMovie(context, movie),
               child: const Text('Detail'),

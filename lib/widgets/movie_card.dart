@@ -5,6 +5,7 @@ import '../focus.dart';
 import '../format.dart';
 import '../models/movie.dart';
 import '../theme.dart';
+import 'favorite_button.dart';
 import 'poster.dart';
 
 class MovieCard extends StatelessWidget {
@@ -69,6 +70,7 @@ class MovieCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  Positioned(top: 4, right: 4, child: FavoriteButton(movie)),
                 ],
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../models/movie.dart';
+import '../providers/favorite_provider.dart';
 import '../providers/movie_providers.dart';
 import '../theme.dart';
 import '../widgets/film_strip.dart';
@@ -76,6 +77,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                 emptyText: 'Belum ada data.',
                 path: Paths.popular,
                 onRetry: () => ref.invalidate(popularProvider),
+              ),
+              MovieRow(
+                title: 'Favoritku',
+                movies: ref.watch(favoriteMoviesProvider(MovieRow.most)),
+                emptyText: 'Tekan hati di poster untuk menyimpan film di sini.',
+                path: Paths.favorites,
+                onRetry: () =>
+                    ref.read(favoritesProvider.notifier).retry(MovieRow.most),
               ),
               const PageFooter(),
             ],

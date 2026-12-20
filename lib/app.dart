@@ -12,6 +12,7 @@ import 'widgets/movie_detail_modal.dart';
 abstract final class Paths {
   static const popular = '/populer';
   static const matches = '/pilihan';
+  static const favorites = '/favorit';
 
   static String search(String query) =>
       '${Uri(path: '/cari', queryParameters: {'q': query})}';
@@ -62,6 +63,7 @@ class FilmShuffleApp extends StatelessWidget {
               .discover(ref.read(filterProvider), page: page),
         ),
       ),
+      ['favorit'] => _page(settings, const FavoriteListPage()),
       ['cari'] => _page(
         settings,
         SearchPage(query: uri.queryParameters['q'] ?? ''),

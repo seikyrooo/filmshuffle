@@ -1,5 +1,7 @@
 import 'package:filmshuffle/app.dart';
 import 'package:filmshuffle/focus.dart';
+import 'package:filmshuffle/models/movie.dart';
+import 'package:filmshuffle/providers/favorite_provider.dart';
 import 'package:filmshuffle/providers/movie_providers.dart';
 import 'package:filmshuffle/widgets/film_strip.dart';
 import 'package:filmshuffle/widgets/movie_card.dart';
@@ -10,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_tmdb.dart';
+import 'fakes.dart';
 
 const phone = Size(360, 640);
 const tablet = Size(768, 1024);
@@ -93,6 +96,7 @@ extension on WidgetTester {
     FakeTmdb tmdb, {
     Size size = desktop,
     String path = '/',
+    MemoryFavorites? favorites,
     double textScale = 1,
   }) async {
     view
@@ -107,7 +111,12 @@ extension on WidgetTester {
     await pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
-        overrides: [tmdbProvider.overrideWithValue(tmdb.service)],
+        overrides: [
+          tmdbProvider.overrideWithValue(tmdb.service),
+          browserFavoritesProvider.overrideWithValue(
+            favorites ?? MemoryFavorites(),
+          ),
+        ],
         child: const FilmShuffleApp(),
       ),
     );
@@ -181,6 +190,21 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('the Tab key finishes the filter before the film', (
+    tester,
+  ) async {
+    await tester.open(sampleTmdb());
+    final columns = <String>[];
+    while (columns.where((column) => column == 'film').length < 3) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focus = FocusManager.instance.primaryFocus!.rect;
+      if (focus.top > 90) columns.add(focus.left < 480 ? 'filter' : 'film');
+    }
+    // Seven kinds, three menus, streaming and the button.
+    expect(columns, [...List.filled(12, 'filter'), ...List.filled(3, 'film')]);
+  });
+
   testWidgets('marks the focus of the keyboard, not of a click', (
     tester,
   ) async {
@@ -240,6 +264,49 @@ void main() {
     );
   });
 
+  testWidgets('every heart of a title changes together', (tester) async {
+    await tester.open(sampleTmdb());
+    final movie = picked(tester);
+    await tester.click(button('Simpan'));
+    expect(button('Tersimpan'), findsOneWidget);
+
+    expect(card(movie), findsOneWidget, reason: 'in the row of favourites');
+    await tester.click(find.byTooltip('Hapus $movie dari favorit').first);
+    expect(button('Simpan'), findsOneWidget);
+    expect(card(movie), findsNothing);
+  });
+
+  testWidgets('loads only the favourites someone looks at', (tester) async {
+    final favorites = MemoryFavorites();
+    for (var id = 1; id <= 70; id++) {
+      await favorites.add((type: MediaType.movie, id: id));
+    }
+    final tmdb = FakeTmdb({
+      for (var id = 1; id <= 70; id++)
+        'movie/$id': (_) => id == 69 ? 404 : film(id, 'Film $id'),
+    });
+    int requests() =>
+        tmdb.requests.where((uri) => uri.path.contains('/movie/')).length;
+
+    await tester.open(tmdb, path: '/favorit', favorites: favorites);
+    expect(requests(), lessThan(45));
+    expect(card('Film 70'), findsOneWidget);
+    expect(card('Film 69'), findsNothing, reason: 'TMDB removed it');
+
+    await tester.dragUntilVisible(
+      card('Film 1'),
+      find.byType(CustomScrollView),
+      const Offset(0, -600),
+    );
+    await tester.pumpAndSettle();
+    expect(requests(), greaterThanOrEqualTo(70));
+
+    await favorites.remove((type: MediaType.movie, id: 1));
+    await tester.pumpAndSettle();
+    expect(card('Film 1'), findsNothing);
+    expect(card('Film 2'), findsOneWidget);
+  });
+
   testWidgets('opens details from a link, with the home page behind it', (
     tester,
   ) async {
@@ -292,6 +359,29 @@ void main() {
     expect(find.byType(SingleRecommendation), findsOneWidget);
     await tester.click(button('Coba lagi').first);
     expect(card('Jumbo'), findsOneWidget);
+  });
+
+  testWidgets('favourites that failed to load can be tried again', (
+    tester,
+  ) async {
+    final favorites = MemoryFavorites();
+    for (var id = 1; id <= 3; id++) {
+      await favorites.add((type: MediaType.movie, id: id));
+    }
+    var online = false;
+    final tmdb = FakeTmdb({
+      'movie/1': (_) => film(1, 'Sore'),
+      'movie/2': (_) => online ? film(2, 'Jumbo') : 500,
+      'movie/3': (_) => film(3, 'Okja'),
+    });
+    await tester.open(tmdb, path: '/favorit', favorites: favorites);
+    expect(find.text('Data film gagal diambil.'), findsOneWidget);
+
+    online = true;
+    await tester.click(button('Coba lagi'));
+    expect(card('Jumbo'), findsOneWidget);
+    expect(tmdb.queriesTo('movie/1'), hasLength(1), reason: 'had worked');
+    expect(tmdb.queriesTo('movie/2'), hasLength(2));
   });
 
   // Flutter reports anything that does not fit, which fails the test.
