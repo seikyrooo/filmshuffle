@@ -1,0 +1,13 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        FIREBASE_API_KEY: ${FIREBASE_API_KEY:?isi dulu di file .env}
+        FIREBASE_APP_ID: ${FIREBASE_APP_ID:?isi dulu di file .env}
+        FIREBASE_SENDER_ID: ${FIREBASE_SENDER_ID:?isi dulu di file .env}
+        FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?isi dulu di file .env}
+    ports:
+      - "8091:80"
+    environment:
+      TMDB_API_KEY: ${TMDB_API_KEY:?isi dulu di file .env}

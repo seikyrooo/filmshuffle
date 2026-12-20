@@ -5,7 +5,6 @@ import 'api_constants.dart';
 
 class TMDBService {
   final String _baseUrl = ApiConstants.baseUrl;
-  final String _apiKey = ApiConstants.apiKey;
 
   // Daftar genre ID TMDB
   static const Map<String, int> genreMap = {
@@ -36,7 +35,7 @@ class TMDBService {
 
   Future<List<Movie>> getPopularMovies({int page = 1}) async {
     final url = Uri.parse(
-        '$_baseUrl/movie/popular?api_key=$_apiKey&language=id-ID&page=$page');
+        '$_baseUrl/movie/popular?language=id-ID&page=$page');
     return await _fetchMovies(url);
   }
 
@@ -50,7 +49,6 @@ class TMDBService {
   }) async {
     final uri = Uri.parse('$_baseUrl/${query.isEmpty ? 'discover/movie' : 'search/movie'}')
         .replace(queryParameters: {
-      'api_key': _apiKey,
       'language': 'id-ID', // Sinopsis tetap Indonesia
       'page': page.toString(),
       if (query.isNotEmpty) 'query': query,
@@ -63,7 +61,7 @@ class TMDBService {
   }
 
   Future<Movie> getMovieDetails(int movieId) async {
-    final url = Uri.parse('$_baseUrl/movie/$movieId?api_key=$_apiKey&language=id-ID');
+    final url = Uri.parse('$_baseUrl/movie/$movieId?language=id-ID');
     final response = await http.get(url);
     if (response.statusCode == 200) {
       return Movie.fromJson(json.decode(response.body));
@@ -75,7 +73,7 @@ class TMDBService {
   /// Ambil YouTube key trailer
   /// Parameter [language] default 'en-US' untuk suara asli (original audio)
   Future<String?> getTrailerKey(int movieId, {String language = 'en-US'}) async {
-    final url = Uri.parse('$_baseUrl/movie/$movieId/videos?api_key=$_apiKey&language=$language');
+    final url = Uri.parse('$_baseUrl/movie/$movieId/videos?language=$language');
 
     final response = await http.get(url);
     if (response.statusCode == 200) {

@@ -1,6 +1,6 @@
 class ApiConstants {
-  static const String baseUrl = 'https://api.themoviedb.org/3';
-  static const String apiKey = String.fromEnvironment('TMDB_API_KEY');
+  // Diteruskan ke TMDB oleh nginx, yang juga menambahkan API key-nya
+  static const String baseUrl = '/tmdb';
   
   // Tambahkan ini! Base URL untuk gambar poster TMDB
   static const String imageBaseUrl = 'https://image.tmdb.org/t/p/w500';

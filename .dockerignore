@@ -1,0 +1,9 @@
+.dart_tool
+.env*
+.git
+.gitignore
+build
+Dockerfile
+README.md
+compose.yaml
+web_dev_config.yaml
