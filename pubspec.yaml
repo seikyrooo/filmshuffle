@@ -1,28 +1,38 @@
-name: filmshuffle_web
-description: "A new Flutter project."
-publish_to: 'none'
-
-version: 1.0.0+1
+name: filmshuffle
+description: Random film and series picks, filtered by type, genre, year and country.
+publish_to: none
+version: 1.0.0
 
 environment:
-  sdk: ^3.8.0
+  sdk: ^3.14.0
+  flutter: ^3.50.0
 
 dependencies:
   flutter:
     sdk: flutter
-  firebase_core: ^3.6.0
-  firebase_auth: ^5.3.1
-  cloud_firestore: ^5.4.4
-
-  http: ^1.6.0
-  youtube_player_iframe: ^5.0.0  # Tambah ini untuk trailer
-
-  flutter_riverpod: ^3.0.3
+  flutter_riverpod: ^3.5.0
+  http: ^1.7.0
+  material_ui: ^1.14.0
+  web: ^1.1.1
 
 dev_dependencies:
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow-Regular.ttf
+        - asset: assets/fonts/Barlow-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Barlow-SemiBold.ttf
+          weight: 600
+    - family: Barlow Condensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowCondensed-Bold.ttf
+          weight: 700

@@ -23,7 +23,7 @@ server {
     }
 
     # The requests the app makes, and no others. The key is added here, so browsers never see it.
-    location ~ ^/tmdb/(movie/popular|(?:discover|search)/movie|movie/\d+(?:/videos)?)$ {
+    location ~ ^/tmdb/(discover/(?:movie|tv)|search/multi|trending/movie/week|(?:movie|tv)/\d+)$ {
         limit_except GET { deny all; }
         limit_req zone=visitors burst=60 nodelay;
         limit_req_status 429;

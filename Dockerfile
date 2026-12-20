@@ -12,14 +12,12 @@ COPY pubspec.yaml pubspec.lock ./
 RUN flutter pub get --enforce-lockfile
 COPY . .
 
+FROM source AS test
+RUN dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test
+
 FROM source AS build
-ARG FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_SENDER_ID FIREBASE_PROJECT_ID
 # Keeps the rendering engine on this server instead of loading it from Google.
 RUN flutter build web --release --no-web-resources-cdn --no-wasm-dry-run \
-        --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
-        --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \
-        --dart-define=FIREBASE_SENDER_ID="$FIREBASE_SENDER_ID" \
-        --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID" \
     && rm build/web/canvaskit/*.symbols build/web/canvaskit/*/*.symbols
 
 FROM nginx:1.28-alpine

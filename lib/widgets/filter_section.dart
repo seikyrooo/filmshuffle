@@ -1,153 +1,144 @@
-import 'package:flutter/material.dart';
-import 'custom_search_bar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-class FilterSection extends StatefulWidget {
-  final Function(String genre, String year, String country, String contentType, String search) onFilterChanged;
+import '../focus.dart';
+import '../models/film_filter.dart';
+import '../providers/movie_providers.dart';
+import '../theme.dart';
 
-  const FilterSection({super.key, required this.onFilterChanged});
-
-  @override
-  State<FilterSection> createState() => _FilterSectionState();
-}
-
-class _FilterSectionState extends State<FilterSection> {
-  String genre = "Semua Genre";
-  String year = "Semua Tahun";
-  String country = "Semua Negara";
-  String contentType = "Live Action";
-  String searchQuery = "";
-
-  final List<String> contentTypes = [
-    "Live Action",
-    "Anime",
-    "Kartun Barat",
-    "Series / TV Show",
-    "Dokumenter",
-    "Short Movie",
-    "Variety Show",
-  ];
-
-  void _notifyParent() {
-    widget.onFilterChanged(genre, year, country, contentType, searchQuery);
-  }
+/// The choices that narrow down both the shuffle and the list of matches.
+class FilterSection extends ConsumerWidget {
+  const FilterSection({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final filter = ref.watch(filterProvider);
+    final media = filter.kind.media;
+    final thisYear = DateTime.now().year;
+    void change(FilmFilter next) =>
+        ref.read(filterProvider.notifier).change(next);
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Dropdown row
-        Row(
-          children: [
-            Expanded(
-              child: _buildDropdown(genreItems, genre, (v) {
-                setState(() => genre = v!);
-                _notifyParent();
-              }),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: _buildDropdown(yearItems, year, (v) {
-                setState(() => year = v!);
-                _notifyParent();
-              }),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: _buildDropdown(countryItems, country, (v) {
-                setState(() => country = v!);
-                _notifyParent();
-              }),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 18),
-
-        const Text("Tipe Konten", style: TextStyle(color: Colors.white70)),
-        const SizedBox(height: 12),
-
         Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: List.generate(contentTypes.length, (i) {
-            final bool active = contentTypes[i] == contentType;
-            return GestureDetector(
-              onTap: () {
-                setState(() => contentType = contentTypes[i]);
-                _notifyParent();
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: active ? const Color(0xFFEF4444) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withOpacity(0.06)),
-                  boxShadow: active
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFFEF4444).withOpacity(0.28),
-                            blurRadius: 12,
-                            offset: const Offset(0, 6),
-                          )
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  contentTypes[i],
-                  style: TextStyle(
-                    color: active ? Colors.white : Colors.white70,
-                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final kind in ContentKind.values)
+              // Announced as one of several, not as a box to tick.
+              MergeSemantics(
+                child: Semantics(
+                  inMutuallyExclusiveGroup: true,
+                  child: ChoiceChip(
+                    label: Text(kind.label),
+                    selected: filter.kind == kind,
+                    onSelected: (_) => change(filter.withKind(kind)),
                   ),
                 ),
               ),
-            );
-          }),
+          ],
         ),
-
-        const SizedBox(height: 18),
-        const Text("Cari Film (opsional)", style: TextStyle(color: Colors.white70)),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: CustomSearchBar(
-            onSubmitted: (value) {
-              searchQuery = value.trim();
-              _notifyParent();
-            },
-          ),
+        const SizedBox(height: 20),
+        _Choice(
+          label: 'Genre',
+          value: filter.genre,
+          options: {
+            for (final genre in Genre.listFor(media))
+              genre: genre.labelFor(media),
+          },
+          onChanged: (genre) => change(filter.copyWith(genre: () => genre)),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _Choice(
+                label: 'Tahun',
+                value: filter.year,
+                options: {
+                  for (var year = thisYear; year > thisYear - 70; year--)
+                    year: '$year',
+                },
+                onChanged: (year) => change(filter.copyWith(year: () => year)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _Choice(
+                label: 'Negara',
+                value: filter.country,
+                options: {
+                  for (final country in Country.values) country: country.label,
+                },
+                onChanged: (country) =>
+                    change(filter.copyWith(country: () => country)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: FocusRing(
+                child: CheckboxListTile(
+                  value: filter.streaming,
+                  onChanged: (value) =>
+                      change(filter.copyWith(streaming: value)),
+                  title: const Text('Ada di layanan streaming Indonesia'),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                  horizontalTitleGap: 4,
+                  activeColor: Palette.text,
+                  checkColor: Palette.navy,
+                ),
+              ),
+            ),
+            if (!filter.isDefault)
+              IconButton(
+                onPressed: () => change(const FilmFilter()),
+                icon: const Icon(Icons.restart_alt),
+                tooltip: 'Hapus semua filter',
+              ),
+          ],
         ),
       ],
     );
   }
+}
 
-  Widget _buildDropdown(List<String> items, String value, void Function(String?) onChanged) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      height: 48,
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F1724),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.04)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          dropdownColor: const Color(0xFF0A1220),
-          value: items.contains(value) ? value : items.first,
-          items: items.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(color: Colors.white)))).toList(),
-          onChanged: onChanged,
-          style: const TextStyle(color: Colors.white),
-          iconEnabledColor: Colors.white70,
+class _Choice<T extends Object> extends StatelessWidget {
+  const _Choice({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String label;
+  final T? value;
+  final Map<T, String> options;
+  final ValueChanged<T?> onChanged;
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<T?>(
+    // The field keeps its own state. A new key makes it follow a reset from outside.
+    key: ValueKey((value, options.length)),
+    initialValue: value,
+    isExpanded: true,
+    menuMaxHeight: 420,
+    dropdownColor: Palette.panel,
+    decoration: InputDecoration(labelText: label),
+    items: [
+      const DropdownMenuItem(child: Text('Semua')),
+      for (final MapEntry(:key, value: text) in options.entries)
+        DropdownMenuItem(
+          value: key,
+          child: Text(text, overflow: TextOverflow.ellipsis),
         ),
-      ),
-    );
-  }
-
-  List<String> get genreItems => ["Semua Genre", "Action", "Drama", "Comedy", "Romance", "Horror", "Sci-Fi", "Thriller"];
-  List<String> get yearItems {
-    final years = ["Semua Tahun"];
-    for (var i = 0; i < 30; i++) years.add((2025 - i).toString());
-    return years;
-  }
-  List<String> get countryItems => ["Semua Negara", "USA", "Indonesia", "Korea Selatan", "Jepang", "Inggris", "Prancis"];
+    ],
+    onChanged: onChanged,
+  );
 }

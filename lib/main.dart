@@ -1,31 +1,21 @@
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'pages/home_page.dart';
-import 'firebase_options.dart';
+import 'package:material_ui/material_ui.dart';
 
-void main() async {
+import 'app.dart';
+import 'focus.dart';
+
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Flutter paints on a canvas. This adds the elements that screen readers need.
+  SemanticsBinding.instance.ensureSemantics();
+  markFocusForKeyboardOnly();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+  runApp(
+    ProviderScope(
+      // Failed requests are repeated by the visitor, with a button.
+      retry: (_, _) => null,
+      child: const FilmShuffleApp(),
+    ),
   );
-
-  runApp(const ProviderScope(child: FilmShuffleApp()));
-}
-
-class FilmShuffleApp extends StatelessWidget {
-  const FilmShuffleApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'FilmShuffle',
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0F172A), // matches Figma bg
-      ),
-      home: const HomePage(),
-    );
-  }
 }
